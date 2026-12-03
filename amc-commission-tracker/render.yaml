@@ -1,0 +1,28 @@
+# Render Blueprint: one web service + one PostgreSQL database.
+# In Render: New + -> Blueprint -> pick this repository -> Apply.
+services:
+  - type: web
+    name: amc-commission-tracker
+    runtime: python
+    plan: free            # free web services sleep after 15 min idle; first visit then takes ~1 min
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python commission_app.py serve --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        fromDatabase:
+          name: amc-commission-db
+          property: connectionString
+      - key: ADMIN_API_KEY          # your first sign-in key; read it in the service's Environment tab
+        generateValue: true
+      - key: ANTHROPIC_API_KEY      # optional: paste a Claude API key to read AMC letters automatically
+        sync: false
+
+databases:
+  - name: amc-commission-db
+    plan: free            # free Render Postgres expires 30 days after creation: upgrade before using for real
+    region: singapore
+    databaseName: commissions
